@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Place Analyzer - วิเคราะห์สถานที่จากรูปภาพ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
+  <div class="max-w-3xl mx-auto py-8 px-4">
+    <!-- Header -->
+    <header class="text-center mb-8">
+      <h1 class="text-3xl font-bold text-indigo-600">📍 AI Place Analyzer</h1>
+      <p class="text-slate-500 mt-1">อัปโหลดรูปภาพเพื่อระบุสถานที่ คำนวณระยะห่างจากคุณ และถาม-ตอบข้อมูลเพิ่มเติม</p>
+    </header>
+
+    <!-- Upload Card -->
+    <div class="bg-white rounded-2xl shadow-sm p-6 mb-6 border border-slate-200">
+      <label class="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-indigo-300 rounded-xl cursor-pointer bg-indigo-50/40 hover:bg-indigo-50 transition">
+        <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+          <span class="text-4xl mb-2">🖼️</span>
+          <p class="text-sm font-medium text-indigo-700">คลิกเพื่อเลือกรูปภาพสถานที่</p>
+          <p class="text-xs text-slate-400 mt-1">รองรับ JPG, PNG, WEBP (ระบบจะย่อขนาดอัตโนมัติ)</p>
+        </div>
+        <input id="imageInput" type="file" accept="image/*" class="hidden" />
+      </label>
+
+      <!-- Image Preview & Action -->
+      <div id="previewContainer" class="hidden mt-5 text-center">
+        <img id="imagePreview" class="max-h-72 mx-auto rounded-xl shadow-md object-contain" alt="Preview" />
+        <button id="analyzeBtn" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition disabled:opacity-50">
+          🔍 วิเคราะห์สถานที่และคำนวณระยะทาง
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loadingBox" class="hidden bg-white rounded-2xl p-6 mb-6 text-center shadow-sm border border-slate-200">
+      <div class="animate-spin inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full mb-2"></div>
+      <p id="loadingText" class="text-sm text-slate-600">กำลังดึงพิกัด GPS และวิเคราะห์รูปภาพ...</p>
+    </div>
+
+    <!-- Analysis Result Card -->
+    <div id="resultCard" class="hidden bg-white rounded-2xl shadow-sm p-6 mb-6 border border-slate-200">
+      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
+        <div>
+          <span id="confidenceBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">ความมั่นใจ: สูง</span>
+          <h2 id="placeName" class="text-2xl font-bold text-slate-900 mt-2">-</h2>
+          <p id="placeLocation" class="text-sm text-slate-500">-</p>
+        </div>
+        <div class="bg-indigo-50 px-4 py-3 rounded-xl text-right">
+          <p class="text-xs text-indigo-600 font-medium">ระยะห่างจากคุณ (เส้นตรง)</p>
+          <p id="distanceText" class="text-xl font-bold text-indigo-800">- กม.</p>
+        </div>
+      </div>
+
+      <div class="mt-4 space-y-3 text-sm">
+        <p id="placeSummary" class="text-slate-700 leading-relaxed"></p>
+        <div>
+          <p class="font-semibold text-slate-800 mb-1">จุดสังเกตที่พบในภาพ:</p>
+          <ul id="cluesList" class="list-disc list-inside text-slate-600 space-y-1"></ul>
+        </div>
+        <div class="pt-2">
+          <a id="mapsLink" href="#" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-800">
+            🗺️ เปิดดูใน Google Maps & เส้นทางเดินทาง &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-turn Q&A Chat Section -->
+    <div id="chatSection" class="hidden bg-white rounded-2xl shadow-sm p-6 border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-800 mb-3">💬 ถาม-ตอบเพิ่มเติมเกี่ยวกับสถานที่นี้</h3>
+      <div id="chatMessages" class="h-64 overflow-y-auto space-y-3 p-3 bg-slate-50 rounded-xl border border-slate-200 mb-4 text-sm">
+        <div class="text-slate-400 text-center text-xs py-2">ลองถามเช่น "ที่นั่นเปิดกี่โมง?", "มีค่าเข้าชมไหม?" หรือ "จากจุดที่ฉันอยู่เดินทางไปยังไง?"</div>
+      </div>
+      <form id="chatForm" class="flex gap-2">
+        <input id="chatInput" type="text" placeholder="พิมพ์คำถามเกี่ยวกับรูปภาพนี้..." required
+          class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        <button type="submit" id="sendChatBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition disabled:opacity-50">
+          ส่งคำถาม
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
