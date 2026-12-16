@@ -2,222 +2,155 @@
 const WORKER_URL = "https://your-worker-name.your-subdomain.workers.dev";
 
 let currentBase64 = "";
-let currentMimeType = "image/jpeg";
-let userCoords = null;
-let chatHistory = []; // เก็บประวัติการสนทนาทั้งหมดสำหรับ Multi-turn Q&A
 
-// อ้างอิง DOM Elements
 const imageInput = document.getElementById("imageInput");
 const previewContainer = document.getElementById("previewContainer");
 const imagePreview = document.getElementById("imagePreview");
-const analyzeBtn = document.getElementById("analyzeBtn");
+const searchBtn = document.getElementById("searchBtn");
 const loadingBox = document.getElementById("loadingBox");
-const loadingText = document.getElementById("loadingText");
 const resultCard = document.getElementById("resultCard");
-const chatSection = document.getElementById("chatSection");
-const chatMessages = document.getElementById("chatMessages");
-const chatForm = document.getElementById("chatForm");
-const chatInput = document.getElementById("chatInput");
-const sendChatBtn = document.getElementById("sendChatBtn");
 
-// 1. เมื่อผู้ใช้เลือกรูปภาพ -> ย่อขนาดและแสดงตัวอย่าง
+// 1. เมื่อเลือกรูปภาพ -> ย่อขนาดและแสดงพรีวิว
 imageInput.addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
-  const resized = await resizeImage(file, 900); // ย่อกว้างสุด 900px เพื่อความเร็วในการส่งแชท
+  const resized = await resizeImage(file, 1000);
   currentBase64 = resized.base64;
-  currentMimeType = resized.mimeType;
 
-  imagePreview.src = `data:${currentMimeType};base64,${currentBase64}`;
+  imagePreview.src = `data:image/jpeg;base64,${currentBase64}`;
   previewContainer.classList.remove("hidden");
   resultCard.classList.add("hidden");
-  chatSection.classList.add("hidden");
-  chatHistory = [];
 });
 
-// 2. กดปุ่มวิเคราะห์สถานที่
-analyzeBtn.addEventListener("click", async () => {
+// 2. กดปุ่มค้นหาที่มาของภาพ
+searchBtn.addEventListener("click", async () => {
   if (!currentBase64) return;
 
-  analyzeBtn.disabled = true;
+  searchBtn.disabled = true;
   loadingBox.classList.remove("hidden");
   resultCard.classList.add("hidden");
-  chatSection.classList.add("hidden");
 
   try {
-    // ดึงพิกัด GPS ปัจจุบันของผู้ใช้
-    loadingText.textContent = "กำลังขอสิทธิ์เข้าถึงตำแหน่ง GPS ของคุณ...";
-    userCoords = await getUserLocation().catch(() => null);
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageBase64: currentBase64 }),
+    });
 
-    loadingText.textContent = "กำลังส่งรูปให้ AI วิเคราะห์สถานที่...";
-    const userLocText = userCoords
-      ? `พิกัดปัจจุบันของผู้ใช้คือ ละติจูด ${userCoords.lat}, ลองจิจูด ${userCoords.lng}`
-      : "ไม่ทราบพิกัดปัจจุบันของผู้ใช้";
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "ค้นหาไม่สำเร็จ");
 
-    const prompt = `วิเคราะห์สถานที่ในรูปภาพนี้โดยละเอียด (${userLocText})
-ตอบกลับเป็น JSON ตามโครงสร้างนี้เท่านั้น:
-{
-  "place_name": "ชื่อสถานที่ (ถ้าไม่ทราบแน่ชัดให้ระบุประเภทสถานที่และประเทศ)",
-  "location": "ตำบล/อำเภอ/จังหวัด และประเทศ",
-  "confidence": "สูง หรือ ปานกลาง หรือ ต่ำ",
-  "latitude": 13.7563,
-  "longitude": 100.5018,
-  "summary": "คำอธิบายสั้นๆ เกี่ยวกับสถานที่นี้",
-  "clues": ["จุดสังเกตที่ 1", "จุดสังเกตที่ 2"]
-}`;
-
-    // เริ่มต้นประวัติแชทด้วยรูปภาพและคำสั่งแรก
-    chatHistory = [
-      {
-        role: "user",
-        parts: [
-          { text: prompt },
-          { inline_data: { mime_type: currentMimeType, data: currentBase64 } },
-        ],
-      },
-    ];
-
-    const replyText = await callWorker(chatHistory, true);
-    chatHistory.push({ role: "model", parts: [{ text: replyText }] });
-
-    const data = JSON.parse(replyText);
-    renderAnalysisResult(data);
+    renderResults(data);
   } catch (err) {
     alert("เกิดข้อผิดพลาด: " + err.message);
   } finally {
-    analyzeBtn.disabled = false;
+    searchBtn.disabled = false;
     loadingBox.classList.add("hidden");
   }
 });
 
-// 3. ระบบถาม-ตอบต่อเนื่อง (Multi-turn Chat)
-chatForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const question = chatInput.value.trim();
-  if (!question) return;
+// 3. แสดงผลลัพธ์และจำแนกแพลตฟอร์ม/เว็บไซต์ต้นทาง
+function renderResults(data) {
+  // 3.1 การคาดเดาหลัก
+  const bestGuess = data.bestGuessLabels?.[0]?.label || "ไม่พบชื่อเรียกเฉพาะเจาะจง";
+  document.getElementById("bestGuessText").textContent = bestGuess;
 
-  appendChatBubble("user", question);
-  chatInput.value = "";
-  chatInput.disabled = true;
-  sendChatBtn.disabled = true;
-
-  const typingId = appendChatBubble("ai", "กำลังคิดคำตอบ...");
-
-  try {
-    chatHistory.push({
-      role: "user",
-      parts: [{ text: question }],
-    });
-
-    const replyText = await callWorker(chatHistory, false);
-    chatHistory.push({ role: "model", parts: [{ text: replyText }] });
-
-    document.getElementById(typingId).textContent = replyText;
-  } catch (err) {
-    document.getElementById(typingId).textContent = "ขออภัย เกิดข้อผิดพลาด: " + err.message;
-  } finally {
-    chatInput.disabled = false;
-    sendChatBtn.disabled = false;
-    chatInput.focus();
-  }
-});
-
-// --- Helper Functions ---
-
-async function callWorker(contents, isJson) {
-  const res = await fetch(WORKER_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contents, isJson }),
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || "เชื่อมต่อ Worker ไม่สำเร็จ");
-  return json.reply;
-}
-
-function renderAnalysisResult(data) {
-  document.getElementById("placeName").textContent = data.place_name || "ไม่ทราบชื่อสถานที่";
-  document.getElementById("placeLocation").textContent = data.location || "-";
-  document.getElementById("confidenceBadge").textContent = `ความมั่นใจ: ${data.confidence || "ปานกลาง"}`;
-  document.getElementById("placeSummary").textContent = data.summary || "";
-
-  // แสดงจุดสังเกต
-  const cluesList = document.getElementById("cluesList");
-  cluesList.innerHTML = "";
-  (data.clues || []).forEach((clue) => {
-    const li = document.createElement("li");
-    li.textContent = clue;
-    cluesList.appendChild(li);
+  // 3.2 คีย์เวิร์ดที่เกี่ยวข้อง (Web Entities)
+  const entitiesContainer = document.getElementById("entitiesContainer");
+  entitiesContainer.innerHTML = "";
+  (data.webEntities || []).slice(0, 8).forEach((entity) => {
+    const badge = document.createElement("span");
+    badge.className = "text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full border border-slate-200";
+    badge.textContent = entity.description;
+    entitiesContainer.appendChild(badge);
   });
 
-  // คำนวณระยะห่างจากผู้ใช้ (กม.)
-  const distanceEl = document.getElementById("distanceText");
-  const mapsLink = document.getElementById("mapsLink");
+  // 3.3 รายการหน้าเว็บ/แอปต้นทาง (Pages with Matching Images)
+  const pagesList = document.getElementById("pagesList");
+  pagesList.innerHTML = "";
+  const pages = data.pagesWithMatchingImages || [];
 
-  if (userCoords && data.latitude && data.longitude) {
-    const km = calculateDistanceKm(userCoords.lat, userCoords.lng, data.latitude, data.longitude);
-    distanceEl.textContent = `${km.toLocaleString()} กม.`;
-    mapsLink.href = `https://www.google.com/maps/dir/?api=1&origin=${userCoords.lat},${userCoords.lng}&destination=${data.latitude},${data.longitude}`;
-  } else if (data.latitude && data.longitude) {
-    distanceEl.textContent = "ไม่ได้เปิด GPS";
-    mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}`;
+  if (pages.length === 0) {
+    pagesList.innerHTML = `
+      <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800">
+        ไม่พบหน้าเว็บสาธารณะที่ตรงกับภาพนี้โดยตรง (อาจเป็นภาพถ่ายส่วนตัว หรือภาพจากโพสต์/สตอรี่ที่ตั้งค่าความเป็นส่วนตัวไว้)
+      </div>`;
   } else {
-    distanceEl.textContent = "ไม่ทราบพิกัด";
-    mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.place_name || "")}`;
+    pages.forEach((page) => {
+      const platform = detectPlatform(page.url);
+      const isFullMatch = page.fullMatchingImages && page.fullMatchingImages.length > 0;
+      const matchBadge = isFullMatch
+        ? `<span class="text-xs font-medium bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">ตรงกันทั้งภาพ 100%</span>`
+        : `<span class="text-xs font-medium bg-sky-100 text-sky-700 px-2 py-0.5 rounded">ตรงกันบางส่วน / ครอปภาพ</span>`;
+
+      const item = document.createElement("a");
+      item.href = page.url;
+      item.target = "_blank";
+      item.rel = "noopener noreferrer";
+      item.className = "block p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 transition";
+      item.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">
+            ${platform.icon} แหล่งที่มา: ${platform.name}
+          </span>
+          ${matchBadge}
+        </div>
+        <h4 class="font-semibold text-slate-900 line-clamp-1 mt-1">${page.pageTitle || page.url}</h4>
+        <p class="text-xs text-slate-400 truncate mt-0.5">${page.url}</p>
+      `;
+      pagesList.appendChild(item);
+    });
+  }
+
+  // 3.4 ลิงก์ไฟล์รูปภาพต้นฉบับโดยตรง (Direct Image Files)
+  const directBox = document.getElementById("directImagesBox");
+  const directList = document.getElementById("directImagesList");
+  directList.innerHTML = "";
+  const directImages = [...(data.fullMatchingImages || []), ...(data.partialMatchingImages || [])].slice(0, 5);
+
+  if (directImages.length > 0) {
+    directBox.classList.remove("hidden");
+    directImages.forEach((img) => {
+      const platform = detectPlatform(img.url);
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <a href="${img.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-blue-600">
+          <span class="truncate pr-3">${platform.icon} [${platform.name}] ${img.url}</span>
+          <span class="text-xs font-semibold shrink-0">เปิดไฟล์ภาพ &nearr;</span>
+        </a>
+      `;
+      directList.appendChild(li);
+    });
+  } else {
+    directBox.classList.add("hidden");
   }
 
   resultCard.classList.remove("hidden");
-  chatSection.classList.remove("hidden");
-  chatMessages.innerHTML = `<div class="text-slate-400 text-center text-xs py-1">วิเคราะห์เสร็จสิ้น คุณสามารถพิมพ์ถามรายละเอียดเพิ่มเติมด้านล่างได้เลย</div>`;
 }
 
-function appendChatBubble(sender, text) {
-  const id = "msg-" + Date.now();
-  const wrapper = document.createElement("div");
-  wrapper.className = sender === "user" ? "flex justify-end" : "flex justify-start";
-
-  const bubble = document.createElement("div");
-  bubble.id = id;
-  bubble.className =
-    sender === "user"
-      ? "bg-indigo-600 text-white px-4 py-2 rounded-2xl rounded-br-none max-w-[80%] whitespace-pre-wrap"
-      : "bg-white border border-slate-200 text-slate-800 px-4 py-2 rounded-2xl rounded-bl-none max-w-[85%] whitespace-pre-wrap shadow-xs";
-  bubble.textContent = text;
-
-  wrapper.appendChild(bubble);
-  chatMessages.appendChild(wrapper);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
-  return id;
+// ฟังก์ชันจำแนกชื่อแอป / แพลตฟอร์มจาก URL ต้นทาง
+function detectPlatform(url) {
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    if (hostname.includes("tiktok.com")) return { name: "TikTok", icon: "🎵" };
+    if (hostname.includes("instagram.com") || hostname.includes("cdninstagram.com")) return { name: "Instagram", icon: "📷" };
+    if (hostname.includes("facebook.com") || hostname.includes("fbcdn.net")) return { name: "Facebook", icon: "📘" };
+    if (hostname.includes("twitter.com") || hostname.includes("x.com") || hostname.includes("twimg.com")) return { name: "X (Twitter)", icon: "🐦" };
+    if (hostname.includes("youtube.com") || hostname.includes("youtu.be") || hostname.includes("ytimg.com")) return { name: "YouTube", icon: "▶️" };
+    if (hostname.includes("pinterest.")) return { name: "Pinterest", icon: "📌" };
+    if (hostname.includes("reddit.com") || hostname.includes("redd.it")) return { name: "Reddit", icon: "👽" };
+    if (hostname.includes("shopee.")) return { name: "Shopee", icon: "🧡" };
+    if (hostname.includes("lazada.")) return { name: "Lazada", icon: "💙" };
+    if (hostname.includes("pantip.com")) return { name: "Pantip", icon: "💬" };
+    if (hostname.includes("wikipedia.org") || hostname.includes("wikimedia.org")) return { name: "Wikipedia", icon: "📚" };
+    return { name: hostname.replace(/^www\./, ""), icon: "🌐" };
+  } catch {
+    return { name: "เว็บไซต์ภายนอก", icon: "🌐" };
+  }
 }
 
-// สูตร Haversine คำนวณระยะทางเส้นตรงบนผิวโลก (หน่วย: กิโลเมตร)
-function calculateDistanceKm(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Number((R * c).toFixed(2));
-}
-
-function getUserLocation() {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("ไม่รองรับ Geolocation"));
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      (err) => reject(err),
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
-  });
-}
-
-// ย่อขนาดภาพก่อนแปลงเป็น Base64 เพื่อประหยัดแบนด์วิดท์และตอบเร็วขึ้น
+// ย่อขนาดรูปก่อนส่งเพื่อประหยัดแบนด์วิดท์และทำงานเร็วขึ้น
 function resizeImage(file, maxWidth) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -232,10 +165,7 @@ function resizeImage(file, maxWidth) {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
         const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-        resolve({
-          base64: dataUrl.split(",")[1],
-          mimeType: "image/jpeg",
-        });
+        resolve({ base64: dataUrl.split(",")[1] });
       };
       img.src = event.target.result;
     };
