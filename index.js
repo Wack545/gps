@@ -1,13 +1,11 @@
 export default {
   async fetch(request, env) {
-    // ตั้งค่า CORS (เมื่อใช้งานจริง แนะนำให้เปลี่ยน "*" เป็น URL ของ GitHub Pages เช่น "https://username.github.io")
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": "*", // เปลี่ยนเป็น URL GitHub Pages ของคุณเมื่อใช้งานจริง
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
     };
 
-    // ตอบกลับ Preflight Request ของเบราว์เซอร์
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders });
     }
@@ -17,48 +15,47 @@ export default {
     }
 
     try {
-      const { contents, isJson } = await request.json();
+      const { imageBase64 } = await request.json();
 
-      if (!env.GEMINI_API_KEY) {
-        throw new Error("ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Cloudflare Workers");
+      if (!env.VISION_API_KEY) {
+        throw new Error("ยังไม่ได้ตั้งค่า VISION_API_KEY ใน Cloudflare Workers");
       }
 
-      const geminiBody = {
-        contents: contents,
-        systemInstruction: {
-          parts: [
-            {
-              text: "คุณคือผู้เชี่ยวชาญด้านภูมิศาสตร์และการท่องเที่ยว ตอบคำถามเป็นภาษาไทยที่สุภาพ กระชับ และให้ข้อมูลที่เป็นประโยชน์"
-            }
-          ]
-        }
-      };
-
-      // บังคับตอบกลับเป็น JSON เฉพาะรอบแรกที่วิเคราะห์พิกัดสถานที่
-      if (isJson) {
-        geminiBody.generationConfig = {
-          responseMimeType: "application/json",
-        };
-      }
-
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+      // เรียกใช้ Google Cloud Vision API (ฟีเจอร์ WEB_DETECTION)
+      const visionRes = await fetch(
+        `https://vision.googleapis.com/v1/images:annotate?key=${env.VISION_API_KEY}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(geminiBody),
+          body: JSON.stringify({
+            requests: [
+              {
+                image: { content: imageBase64 },
+                features: [{ type: "WEB_DETECTION", maxResults: 10 }],
+              },
+            ],
+          }),
         }
       );
 
-      const data = await response.json();
+      const visionData = await visionRes.json();
 
-      if (!response.ok) {
-        throw new Error(data.error?.message || "เกิดข้อผิดพลาดในการเรียก Gemini API");
+      if (!visionRes.ok) {
+        throw new Error(visionData.error?.message || "เรียก Vision API ไม่สำเร็จ");
       }
 
-      const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      const webDetection = visionData.responses?.[0]?.webDetection || {};
 
-      return new Response(JSON.stringify({ reply: replyText }), {
+      // คัดกรองเฉพาะข้อมูลที่จำเป็นส่งกลับให้หน้าเว็บ
+      const result = {
+        bestGuessLabels: webDetection.bestGuessLabels || [],
+        webEntities: (webDetection.webEntities || []).filter((e) => e.description),
+        pagesWithMatchingImages: webDetection.pagesWithMatchingImages || [],
+        fullMatchingImages: webDetection.fullMatchingImages || [],
+        partialMatchingImages: webDetection.partialMatchingImages || [],
+      };
+
+      return new Response(JSON.stringify(result), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     } catch (error) {
