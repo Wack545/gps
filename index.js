@@ -15,47 +15,61 @@ export default {
     }
 
     try {
-      const { imageBase64 } = await request.json();
+      const { topic, gradeLevel } = await request.json();
 
-      if (!env.VISION_API_KEY) {
-        throw new Error("ยังไม่ได้ตั้งค่า VISION_API_KEY ใน Cloudflare Workers");
+      if (!topic) {
+        throw new Error("กรุณาระบุหัวข้อใบงานที่ต้องการสร้าง");
       }
 
-      // เรียกใช้ Google Cloud Vision API (ฟีเจอร์ WEB_DETECTION)
-      const visionRes = await fetch(
-        `https://vision.googleapis.com/v1/images:annotate?key=${env.VISION_API_KEY}`,
+      if (!env.GEMINI_API_KEY) {
+        throw new Error("ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Cloudflare Workers");
+      }
+
+      const prompt = `สร้างแบบฝึกหัดสื่อการสอนแบบโยงเส้นจับคู่ จำนวน 5 ข้อ
+หัวข้อ: "${topic}"
+ระดับชั้น: "${gradeLevel || "ประถมศึกษา"}"
+
+กติกา:
+1. เนื้อหาต้องถูกต้องตามหลักวิชาการ เข้าใจง่าย เหมาะกับระดับชั้น
+2. leftIcon ให้ใส่อีโมจิ (Emoji) ที่สื่อความหมายตรงกับโจทย์ข้อนั้นเพียง 1 ตัว
+3. leftText คือข้อความฝั่งซ้าย (โจทย์) สั้นกระชับ
+4. rightText คือข้อความฝั่งขวา (คำตอบที่คู่กัน) สั้นกระชับ
+5. ตอบกลับเป็น JSON ตามรูปแบบนี้เท่านั้น ห้ามมีข้อความอื่นปน:
+{
+  "title": "ชื่อใบงานที่น่าสนใจ",
+  "instruction": "คำชี้แจงสั้นๆ สำหรับนักเรียน",
+  "pairs": [
+    { "id": "1", "leftIcon": "🐶", "leftText": "สุนัข", "rightText": "Dog" },
+    { "id": "2", "leftIcon": "🐱", "leftText": "แมว", "rightText": "Cat" },
+    { "id": "3", "leftIcon": "🐦", "leftText": "นก", "rightText": "Bird" },
+    { "id": "4", "leftIcon": "🐟", "leftText": "ปลา", "rightText": "Fish" },
+    { "id": "5", "leftIcon": "🐷", "leftText": "หมู", "rightText": "Pig" }
+  ]
+}`;
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            requests: [
-              {
-                image: { content: imageBase64 },
-                features: [{ type: "WEB_DETECTION", maxResults: 10 }],
-              },
-            ],
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+            },
           }),
         }
       );
 
-      const visionData = await visionRes.json();
+      const data = await response.json();
 
-      if (!visionRes.ok) {
-        throw new Error(visionData.error?.message || "เรียก Vision API ไม่สำเร็จ");
+      if (!response.ok) {
+        throw new Error(data.error?.message || "เรียก Gemini API ไม่สำเร็จ");
       }
 
-      const webDetection = visionData.responses?.[0]?.webDetection || {};
+      const worksheetJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
-      // คัดกรองเฉพาะข้อมูลที่จำเป็นส่งกลับให้หน้าเว็บ
-      const result = {
-        bestGuessLabels: webDetection.bestGuessLabels || [],
-        webEntities: (webDetection.webEntities || []).filter((e) => e.description),
-        pagesWithMatchingImages: webDetection.pagesWithMatchingImages || [],
-        fullMatchingImages: webDetection.fullMatchingImages || [],
-        partialMatchingImages: webDetection.partialMatchingImages || [],
-      };
-
-      return new Response(JSON.stringify(result), {
+      return new Response(worksheetJson, {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     } catch (error) {
