@@ -6,7 +6,7 @@
   <title>ใบงานออนไลน์: โยงเส้นจับคู่ภาพกับคำศัพท์</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* ป้องกันการเลือกข้อความขณะลากเส้น */
+    /* ป้องกันการคลุมดำข้อความขณะลากเส้น */
     .no-select {
       user-select: none;
       -webkit-user-select: none;
@@ -15,12 +15,12 @@
       transition: transform 0.15s ease, background-color 0.15s ease;
     }
     .dot-anchor:hover {
-      transform: scale(1.3);
+      transform: scale(1.35);
     }
   </style>
 </head>
 <body class="bg-amber-50 min-h-screen text-slate-800 font-sans py-6 px-3 no-select">
-  <!-- กรอบใบงาน (สไตล์ใบงานสื่อการสอน) -->
+  <!-- กรอบใบงาน -->
   <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg border-4 border-amber-300 overflow-hidden">
     
     <!-- ส่วนหัวใบงาน -->
@@ -29,10 +29,10 @@
         <div>
           <span class="bg-white/25 text-white text-xs font-bold px-3 py-1 rounded-full">สื่อการสอน Interactive Worksheet</span>
           <h1 id="worksheetTitle" class="text-2xl sm:text-3xl font-extrabold mt-2 drop-shadow-xs">
-            ✏️ ใบงานเรื่อง โยงเส้นจับคู่ภาพกับคำศัพท์
+            ✏️ ใบงานที่ 1: โยงเส้นจับคู่ภาพสัตว์กับคำศัพท์
           </h1>
           <p id="worksheetInstruction" class="text-sm text-amber-50 mt-1">
-            คำชี้แจง: ให้นักเรียนลากเส้นจากจุดสีส้มฝั่งซ้าย ไปยังจุดสีฟ้าฝั่งขวาให้สัมพันธ์กัน
+            คำชี้แจง: ให้นักเรียนลากเส้นจากภาพสัตว์ฝั่งซ้าย ไปยังคำศัพท์ภาษาอังกฤษฝั่งขวาให้ถูกต้อง
           </p>
         </div>
         <!-- ป้ายคะแนน -->
@@ -59,11 +59,326 @@
       </div>
     </div>
 
-    <!-- เลือกชุดใบงาน -->
+    <!-- แถบเลือกชุดใบงาน -->
     <div class="bg-amber-100/70 px-6 py-3 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-sm">
       <div class="flex items-center gap-2">
         <span class="font-bold text-amber-900">เลือกชุดแบบฝึกหัด:</span>
         <select id="topicSelect" class="bg-white border border-amber-300 rounded-xl px-3 py-1.5 font-medium text-slate-700 focus:outline-none">
           <option value="animals">ชุดที่ 1: คำศัพท์สัตว์น่ารัก (ภาษาอังกฤษ)</option>
           <option value="fruits">ชุดที่ 2: ผลไม้และประโยชน์ (วิทยาศาสตร์)</option>
-          <option value="provinces">ชุดที่ 3
+          <option value="provinces">ชุดที่ 3: สถานที่สำคัญกับจังหวัด (สังคมศึกษา)</option>
+        </select>
+      </div>
+      <span class="text-xs text-amber-800">* ลากจากจุดสีส้มไปจุดสีฟ้า (คลิกที่เส้นเพื่อลบเส้นที่ลากผิด)</span>
+    </div>
+
+    <!-- พื้นที่กระดานโยงเส้นจับคู่ -->
+    <div id="boardContainer" class="relative p-6 sm:p-10 bg-white">
+      <!-- SVG Canvas สำหรับวาดเส้นโยง -->
+      <svg id="lineCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+      <!-- คอลัมน์ซ้าย (โจทย์) และ คอลัมน์ขวา (คำตอบ) -->
+      <div class="relative z-20 grid grid-cols-2 gap-12 sm:gap-24 items-center">
+        <div id="leftColumn" class="space-y-5"></div>
+        <div id="rightColumn" class="space-y-5"></div>
+      </div>
+    </div>
+
+    <!-- แถบปุ่มควบคุมด้านล่าง -->
+    <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-center gap-3">
+      <button id="checkBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-2.5 rounded-2xl shadow transition cursor-pointer">
+        ✅ ตรวจคำตอบ (Finish)
+      </button>
+      <button id="resetBtn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-2xl shadow transition cursor-pointer">
+        🔄 เริ่มทำใหม่ / สลับข้อ
+      </button>
+      <button id="showAnswerBtn" class="hidden bg-sky-500 hover:bg-sky-600 text-white font-bold px-5 py-2.5 rounded-2xl shadow transition cursor-pointer">
+        💡 ดูเฉลยที่ถูกต้อง
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. คลังข้อมูลแบบฝึกหัด (แก้ไขหรือเพิ่มชุดใหม่ได้ตรงนี้)
+    // ==========================================
+    const WORKSHEETS = {
+      animals: {
+        title: "✏️ ใบงานที่ 1: โยงเส้นจับคู่ภาพสัตว์กับคำศัพท์",
+        instruction: "คำชี้แจง: ให้นักเรียนลากเส้นจากภาพสัตว์ฝั่งซ้าย ไปยังคำศัพท์ภาษาอังกฤษฝั่งขวาให้ถูกต้อง",
+        pairs: [
+          { id: "1", leftIcon: "🐘", leftText: "ช้าง", rightText: "Elephant" },
+          { id: "2", leftIcon: "🦒", leftText: "ยีราฟ", rightText: "Giraffe" },
+          { id: "3", leftIcon: "🐊", leftText: "จระเข้", rightText: "Crocodile" },
+          { id: "4", leftIcon: "🐇", leftText: "กระต่าย", rightText: "Rabbit" },
+          { id: "5", leftIcon: "🐢", leftText: "เต่า", rightText: "Turtle" },
+        ],
+      },
+      fruits: {
+        title: "🍎 ใบงานที่ 2: โยงเส้นจับคู่ผลไม้กับวิตามินเด่น",
+        instruction: "คำชี้แจง: ให้นักเรียนลากเส้นจับคู่ผลไม้ฝั่งซ้าย กับประโยชน์ที่สัมพันธ์กัน",
+        pairs: [
+          { id: "1", leftIcon: "🍊", leftText: "ส้มเขียวหวาน", rightText: "วิตามินซีสูง ป้องกันหวัด" },
+          { id: "2", leftIcon: "🍌", leftText: "กล้วยหอม", rightText: "โพแทสเซียมสูง ให้พลังงาน" },
+          { id: "3", leftIcon: "🍉", leftText: "แตงโม", rightText: "มีน้ำมาก ช่วยดับกระหาย" },
+          { id: "4", leftIcon: "🥑", leftText: "อะโวคาโด", rightText: "ไขมันดี บำรุงหัวใจ" },
+          { id: "5", leftIcon: "🫐", leftText: "บลูเบอร์รี", rightText: "สารต้านอนุมูลอิสระ บำรุงสายตา" },
+        ],
+      },
+      provinces: {
+        title: "🗺️ ใบงานที่ 3: โยงเส้นจับคู่สถานที่สำคัญกับจังหวัด",
+        instruction: "คำชี้แจง: ให้นักเรียนลากเส้นจับคู่สถานที่ท่องเที่ยวฝั่งซ้าย กับจังหวัดที่ตั้งฝั่งขวา",
+        pairs: [
+          { id: "1", leftIcon: "🏛️", leftText: "วัดร่องขุ่น", rightText: "จังหวัดเชียงราย" },
+          { id: "2", leftIcon: "⛰️", leftText: "ภูกระดึง", rightText: "จังหวัดเลย" },
+          { id: "3", leftIcon: "🛕", leftText: "พระธาตุพนม", rightText: "จังหวัดนครพนม" },
+          { id: "4", leftIcon: "🏝️", leftText: "เกาะพีพี", rightText: "จังหวัดกระบี่" },
+          { id: "5", leftIcon: "🏯", leftText: "ปราสาทหินพนมรุ้ง", rightText: "จังหวัดบุรีรัมย์" },
+        ],
+      },
+    };
+
+    // ==========================================
+    // 2. ระบบการทำงานของกระดานโยงเส้น
+    // ==========================================
+    let currentTopic = "animals";
+    let connections = [];
+    let isDrawing = false;
+    let activeLeftId = null;
+    let tempLine = null;
+    let isChecked = false;
+
+    const boardContainer = document.getElementById("boardContainer");
+    const lineCanvas = document.getElementById("lineCanvas");
+    const leftColumn = document.getElementById("leftColumn");
+    const rightColumn = document.getElementById("rightColumn");
+    const topicSelect = document.getElementById("topicSelect");
+    const checkBtn = document.getElementById("checkBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const showAnswerBtn = document.getElementById("showAnswerBtn");
+    const scoreBadge = document.getElementById("scoreBadge");
+    const scoreText = document.getElementById("scoreText");
+
+    // เปลี่ยนชุดแบบฝึกหัด
+    topicSelect.addEventListener("change", (e) => {
+      currentTopic = e.target.value;
+      initWorksheet(currentTopic);
+    });
+
+    // ปุ่มเริ่มใหม่ / สลับข้อ
+    resetBtn.addEventListener("click", () => {
+      initWorksheet(currentTopic);
+    });
+
+    // ปุ่มตรวจคำตอบ
+    checkBtn.addEventListener("click", () => {
+      const total = WORKSHEETS[currentTopic].pairs.length;
+      let score = 0;
+
+      connections.forEach((conn) => {
+        if (conn.leftId === conn.rightId) {
+          conn.status = "correct";
+          score++;
+        } else {
+          conn.status = "wrong";
+        }
+      });
+
+      isChecked = true;
+      scoreBadge.classList.remove("hidden");
+      scoreText.textContent = `${score} / ${total}`;
+      showAnswerBtn.classList.remove("hidden");
+      renderAllLines();
+    });
+
+    // ปุ่มดูเฉลย
+    showAnswerBtn.addEventListener("click", () => {
+      const pairs = WORKSHEETS[currentTopic].pairs;
+      connections = pairs.map((p) => ({
+        leftId: p.id,
+        rightId: p.id,
+        status: "correct",
+      }));
+      isChecked = true;
+      renderAllLines();
+    });
+
+    // สร้างกระดานใบงานและสลับลำดับฝั่งขวา
+    function initWorksheet(topicKey) {
+      const data = WORKSHEETS[topicKey];
+      if (!data) return;
+
+      document.getElementById("worksheetTitle").textContent = data.title;
+      document.getElementById("worksheetInstruction").textContent = data.instruction;
+
+      connections = [];
+      isChecked = false;
+      scoreBadge.classList.add("hidden");
+      showAnswerBtn.classList.add("hidden");
+
+      // สร้างฝั่งซ้าย
+      leftColumn.innerHTML = "";
+      data.pairs.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "relative flex items-center justify-between bg-orange-50 border-2 border-orange-200 rounded-2xl p-3 sm:p-4 shadow-xs hover:border-orange-400 transition";
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-3xl sm:text-4xl bg-white p-2 rounded-xl shadow-2xs">${item.leftIcon}</span>
+            <span class="font-bold text-slate-800 text-sm sm:text-base">${item.leftText}</span>
+          </div>
+          <div data-side="left" data-id="${item.id}"
+            class="dot-anchor w-5 h-5 rounded-full bg-orange-500 border-4 border-white shadow cursor-crosshair shrink-0 -mr-6 sm:-mr-7">
+          </div>
+        `;
+        leftColumn.appendChild(card);
+      });
+
+      // สร้างฝั่งขวา (สุ่มสลับลำดับ)
+      const shuffledRight = [...data.pairs].sort(() => Math.random() - 0.5);
+      rightColumn.innerHTML = "";
+      shuffledRight.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "relative flex items-center justify-between bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 sm:p-4 shadow-xs hover:border-sky-400 transition";
+        card.innerHTML = `
+          <div data-side="right" data-id="${item.id}"
+            class="dot-anchor w-5 h-5 rounded-full bg-sky-500 border-4 border-white shadow cursor-crosshair shrink-0 -ml-6 sm:-ml-7">
+          </div>
+          <span class="font-bold text-slate-800 text-sm sm:text-base text-right w-full pl-2">${item.rightText}</span>
+        `;
+        rightColumn.appendChild(card);
+      });
+
+      attachDragEvents();
+      renderAllLines();
+    }
+
+    // ระบบลากเส้น (รองรับทั้ง Mouse และ Touch)
+    function attachDragEvents() {
+      const leftDots = document.querySelectorAll('[data-side="left"]');
+      leftDots.forEach((dot) => {
+        const startDrag = (e) => {
+          if (isChecked) return;
+          e.preventDefault();
+          isDrawing = true;
+          activeLeftId = dot.dataset.id;
+
+          connections = connections.filter((c) => c.leftId !== activeLeftId);
+          renderAllLines();
+
+          const startPos = getDotCenter(dot);
+          tempLine = createSvgLine(startPos.x, startPos.y, startPos.x, startPos.y, "#f97316", true);
+          lineCanvas.appendChild(tempLine);
+        };
+
+        dot.addEventListener("mousedown", startDrag);
+        dot.addEventListener("touchstart", startDrag, { passive: false });
+      });
+    }
+
+    function handleMove(e) {
+      if (!isDrawing || !tempLine) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const boardRect = boardContainer.getBoundingClientRect();
+
+      tempLine.setAttribute("x2", clientX - boardRect.left);
+      tempLine.setAttribute("y2", clientY - boardRect.top);
+    }
+
+    function handleEnd(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+
+      if (tempLine) {
+        tempLine.remove();
+        tempLine = null;
+      }
+
+      const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+      const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+
+      const rightDots = document.querySelectorAll('[data-side="right"]');
+      let matchedRightId = null;
+
+      rightDots.forEach((rDot) => {
+        const rect = rDot.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const distance = Math.hypot(clientX - centerX, clientY - centerY);
+        if (distance <= 28) {
+          matchedRightId = rDot.dataset.id;
+        }
+      });
+
+      if (matchedRightId && activeLeftId) {
+        connections = connections.filter((c) => c.rightId !== matchedRightId);
+        connections.push({ leftId: activeLeftId, rightId: matchedRightId, status: "pending" });
+      }
+
+      activeLeftId = null;
+      renderAllLines();
+    }
+
+    window.addEventListener("mousemove", handleMove);
+    window.addEventListener("touchmove", handleMove, { passive: false });
+    window.addEventListener("mouseup", handleEnd);
+    window.addEventListener("touchend", handleEnd);
+    window.addEventListener("resize", renderAllLines);
+
+    function renderAllLines() {
+      lineCanvas.innerHTML = "";
+
+      connections.forEach((conn, index) => {
+        const leftDot = document.querySelector(`[data-side="left"][data-id="${conn.leftId}"]`);
+        const rightDot = document.querySelector(`[data-side="right"][data-id="${conn.rightId}"]`);
+        if (!leftDot || !rightDot) return;
+
+        const p1 = getDotCenter(leftDot);
+        const p2 = getDotCenter(rightDot);
+
+        let strokeColor = "#6366f1"; // สีน้ำเงินอมม่วง (กำลังทำ)
+        if (conn.status === "correct") strokeColor = "#10b981"; // สีเขียว (ถูกต้อง)
+        if (conn.status === "wrong") strokeColor = "#ef4444"; // สีแดง (ผิด)
+
+        const line = createSvgLine(p1.x, p1.y, p2.x, p2.y, strokeColor, false);
+        line.style.pointerEvents = "stroke";
+        line.style.cursor = "pointer";
+        line.addEventListener("click", () => {
+          if (isChecked) return;
+          connections.splice(index, 1);
+          renderAllLines();
+        });
+
+        lineCanvas.appendChild(line);
+      });
+    }
+
+    function getDotCenter(dotEl) {
+      const boardRect = boardContainer.getBoundingClientRect();
+      const dotRect = dotEl.getBoundingClientRect();
+      return {
+        x: dotRect.left - boardRect.left + dotRect.width / 2,
+        y: dotRect.top - boardRect.top + dotRect.height / 2,
+      };
+    }
+
+    function createSvgLine(x1, y1, x2, y2, color, isDashed) {
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+      line.setAttribute("stroke", color);
+      line.setAttribute("stroke-width", "4");
+      line.setAttribute("stroke-linecap", "round");
+      if (isDashed) {
+        line.setAttribute("stroke-dasharray", "6,6");
+      }
+      return line;
+    }
+
+    // เริ่มต้นแสดงใบงานชุดแรกทันที
+    initWorksheet(currentTopic);
+  </script>
+</body>
+</html>
