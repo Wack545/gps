@@ -3,72 +3,67 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Image Source Finder - ค้นหาที่มาและต้นทางของรูปภาพ</title>
+  <title>ใบงานออนไลน์: โยงเส้นจับคู่ภาพกับคำศัพท์</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ป้องกันการเลือกข้อความขณะลากเส้น */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .dot-anchor {
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .dot-anchor:hover {
+      transform: scale(1.3);
+    }
+  </style>
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
-  <div class="max-w-3xl mx-auto py-8 px-4">
-    <!-- Header -->
-    <header class="text-center mb-8">
-      <h1 class="text-3xl font-bold text-blue-600">🔎 Image Source Finder</h1>
-      <p class="text-slate-500 mt-1">ตรวจสอบที่มาของรูปภาพ ระบุแอป/เว็บไซต์ และชี้เป้าลิงก์ต้นทาง</p>
-    </header>
-
-    <!-- Upload Card -->
-    <div class="bg-white rounded-2xl shadow-sm p-6 mb-6 border border-slate-200">
-      <label class="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-blue-300 rounded-xl cursor-pointer bg-blue-50/40 hover:bg-blue-50 transition">
-        <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
-          <span class="text-4xl mb-2">📸</span>
-          <p class="text-sm font-medium text-blue-700">คลิกเพื่อเลือกรูปภาพที่ต้องการหาที่มา</p>
-          <p class="text-xs text-slate-400 mt-1">รองรับรูปภาพแคปหน้าจอ, มีม, ภาพสินค้า, ภาพข่าว (JPG, PNG, WEBP)</p>
+<body class="bg-amber-50 min-h-screen text-slate-800 font-sans py-6 px-3 no-select">
+  <!-- กรอบใบงาน (สไตล์ใบงานสื่อการสอน) -->
+  <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg border-4 border-amber-300 overflow-hidden">
+    
+    <!-- ส่วนหัวใบงาน -->
+    <div class="bg-gradient-to-r from-amber-400 to-orange-400 p-6 text-white">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="bg-white/25 text-white text-xs font-bold px-3 py-1 rounded-full">สื่อการสอน Interactive Worksheet</span>
+          <h1 id="worksheetTitle" class="text-2xl sm:text-3xl font-extrabold mt-2 drop-shadow-xs">
+            ✏️ ใบงานเรื่อง โยงเส้นจับคู่ภาพกับคำศัพท์
+          </h1>
+          <p id="worksheetInstruction" class="text-sm text-amber-50 mt-1">
+            คำชี้แจง: ให้นักเรียนลากเส้นจากจุดสีส้มฝั่งซ้าย ไปยังจุดสีฟ้าฝั่งขวาให้สัมพันธ์กัน
+          </p>
         </div>
-        <input id="imageInput" type="file" accept="image/*" class="hidden" />
-      </label>
-
-      <!-- Image Preview & Action -->
-      <div id="previewContainer" class="hidden mt-5 text-center">
-        <img id="imagePreview" class="max-h-72 mx-auto rounded-xl shadow-md object-contain" alt="Preview" />
-        <button id="searchBtn" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition disabled:opacity-50">
-          🚀 ค้นหาแหล่งที่มาและลิงก์ต้นทาง
-        </button>
-      </div>
-    </div>
-
-    <!-- Loading Indicator -->
-    <div id="loadingBox" class="hidden bg-white rounded-2xl p-6 mb-6 text-center shadow-sm border border-slate-200">
-      <div class="animate-spin inline-block w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mb-2"></div>
-      <p class="text-sm text-slate-600">กำลังสแกนดัชนีรูปภาพทั่วเว็บเพื่อหาต้นทาง...</p>
-    </div>
-
-    <!-- Result Card -->
-    <div id="resultCard" class="hidden space-y-6">
-      <!-- 1. สรุปหัวข้อ / แพลตฟอร์มที่คาดว่าเป็นที่มา -->
-      <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200">
-        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">การคาดเดาหลักจากระบบ</span>
-        <h2 id="bestGuessText" class="text-2xl font-bold text-slate-900 mt-2">-</h2>
-        
-        <div class="mt-4">
-          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">คีย์เวิร์ด / แอป / บริบทที่เกี่ยวข้อง</p>
-          <div id="entitiesContainer" class="flex flex-wrap gap-2"></div>
+        <!-- ป้ายคะแนน -->
+        <div id="scoreBadge" class="hidden bg-white text-orange-600 px-5 py-3 rounded-2xl shadow-md text-center">
+          <p class="text-xs font-bold uppercase">คะแนนที่ได้</p>
+          <p id="scoreText" class="text-3xl font-black">0 / 5</p>
         </div>
       </div>
 
-      <!-- 2. ชี้เป้าเว็บไซต์และหน้าเพจต้นทาง -->
-      <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200">
-        <h3 class="text-lg font-bold text-slate-800 mb-1">🎯 ชี้เป้าหน้าเว็บและแอปต้นทางที่พบรูปนี้</h3>
-        <p class="text-xs text-slate-500 mb-4">เรียงตามความตรงกันของรูปภาพ กดเพื่อเปิดไปยังต้นทางได้ทันที</p>
-        
-        <div id="pagesList" class="space-y-3"></div>
-      </div>
-
-      <!-- 3. ลิงก์ไฟล์รูปภาพต้นฉบับโดยตรง (Direct Image URLs) -->
-      <div id="directImagesBox" class="hidden bg-white rounded-2xl shadow-sm p-6 border border-slate-200">
-        <h3 class="text-base font-bold text-slate-800 mb-3">🖼️ ลิงก์ไฟล์รูปภาพต้นฉบับ (Direct URLs)</h3>
-        <ul id="directImagesList" class="space-y-2 text-sm"></ul>
+      <!-- ช่องกรอกข้อมูลนักเรียน -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 bg-white/95 text-slate-700 p-3.5 rounded-2xl text-sm">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-orange-600 shrink-0">ชื่อ-สกุล:</span>
+          <input type="text" placeholder="พิมพ์ชื่อนักเรียน..." class="w-full border-b border-dashed border-slate-400 focus:outline-none focus:border-orange-500 bg-transparent px-1" />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-orange-600 shrink-0">ชั้น:</span>
+          <input type="text" placeholder="เช่น ป.3/1" class="w-full border-b border-dashed border-slate-400 focus:outline-none focus:border-orange-500 bg-transparent px-1" />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-orange-600 shrink-0">เลขที่:</span>
+          <input type="text" placeholder="ระบุเลขที่" class="w-full border-b border-dashed border-slate-400 focus:outline-none focus:border-orange-500 bg-transparent px-1" />
+        </div>
       </div>
     </div>
-  </div>
 
-  <script src="app.js"></script>
-</body>
-</html>
+    <!-- เลือกชุดใบงาน -->
+    <div class="bg-amber-100/70 px-6 py-3 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-sm">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-amber-900">เลือกชุดแบบฝึกหัด:</span>
+        <select id="topicSelect" class="bg-white border border-amber-300 rounded-xl px-3 py-1.5 font-medium text-slate-700 focus:outline-none">
+          <option value="animals">ชุดที่ 1: คำศัพท์สัตว์น่ารัก (ภาษาอังกฤษ)</option>
+          <option value="fruits">ชุดที่ 2: ผลไม้และประโยชน์ (วิทยาศาสตร์)</option>
+          <option value="provinces">ชุดที่ 3
