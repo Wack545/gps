@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ใบงานออนไลน์: โยงเส้นจับคู่ 10 บทเรียน (พร้อมเสียงอ่าน & หลังบ้าน)</title>
+  <title>ใบงานออนไลน์: โยงเส้นจับคู่ 10 บทเรียน (คณิตบวก-ลบ + พลุฉลองคะแนน)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .no-select {
@@ -26,10 +26,13 @@
 </head>
 <body class="bg-amber-50 min-h-screen text-slate-800 font-sans py-6 px-3 no-select">
 
+  <!-- Canvas สำหรับพลุแตกเต็มหน้าจอ (อยู่บนสุดแต่ทะลุการคลิก) -->
+  <canvas id="fireworksCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
+
   <!-- ========================================================= -->
   <!-- VIEW 1: หน้าใบงานสำหรับนักเรียน (Default View)             -->
   <!-- ========================================================= -->
-  <div id="studentView" class="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg border-4 border-amber-300 overflow-hidden">
+  <div id="studentView" class="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg border-4 border-amber-300 overflow-hidden relative z-10">
     
     <!-- ส่วนหัวใบงาน -->
     <div class="bg-gradient-to-r from-amber-400 to-orange-400 p-6 text-white">
@@ -47,6 +50,7 @@
         <div id="scoreBadge" class="hidden bg-white text-orange-600 px-5 py-3 rounded-2xl shadow-md text-center">
           <p class="text-xs font-bold uppercase">คะแนนที่ได้</p>
           <p id="scoreText" class="text-3xl font-black">0 / 5</p>
+          <p id="fireworkCountText" class="text-[11px] font-bold text-emerald-600 mt-0.5"></p>
         </div>
       </div>
 
@@ -72,16 +76,16 @@
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-bold text-amber-900">เลือกบทเรียน:</span>
         <select id="topicSelect" class="bg-white border border-amber-300 rounded-xl px-3 py-1.5 font-medium text-slate-700 focus:outline-none max-w-full">
-          <option value="animals">บทที่ 1: คำศัพท์สัตว์น่ารัก (อังกฤษ)</option>
-          <option value="fruits">บทที่ 2: ผลไม้และประโยชน์ (วิทยาศาสตร์)</option>
-          <option value="provinces">บทที่ 3: สถานที่สำคัญกับจังหวัด (สังคม)</option>
-          <option value="colors">บทที่ 4: คำศัพท์สีสัน (อังกฤษ)</option>
-          <option value="body">บทที่ 5: อวัยวะในร่างกาย (อังกฤษ)</option>
-          <option value="jobs">บทที่ 6: อาชีพในฝัน (สังคม/อังกฤษ)</option>
-          <option value="math_mul">บทที่ 7: สูตรคูณแสนสนุก (คณิตศาสตร์)</option>
-          <option value="math_add">บทที่ 8: บวกลบเลขไว (คณิตศาสตร์)</option>
-          <option value="thai_verbs">บทที่ 9: คำราชาศัพท์น่ารู้ (ภาษาไทย)</option>
-          <option value="vehicles">บทที่ 10: ยานพาหนะและการเดินทาง (อังกฤษ)</option>
+          <option value="animals">บทที่ 1: คำศัพท์สัตว์น่ารัก (5 ข้อ)</option>
+          <option value="fruits">บทที่ 2: ผลไม้และประโยชน์ (5 ข้อ)</option>
+          <option value="provinces">บทที่ 3: สถานที่สำคัญกับจังหวัด (5 ข้อ)</option>
+          <option value="colors">บทที่ 4: คำศัพท์สีสัน (5 ข้อ)</option>
+          <option value="body">บทที่ 5: อวัยวะในร่างกาย (5 ข้อ)</option>
+          <option value="jobs">บทที่ 6: อาชีพในฝัน (5 ข้อ)</option>
+          <option value="math_add_sub_1">บทที่ 7: คณิตศาสตร์ บวก-ลบ ชุดที่ 1 (10 ข้อ)</option>
+          <option value="math_add_sub_2">บทที่ 8: คณิตศาสตร์ บวก-ลบ ชุดที่ 2 (10 ข้อ)</option>
+          <option value="thai_verbs">บทที่ 9: คำราชาศัพท์น่ารู้ (5 ข้อ)</option>
+          <option value="vehicles">บทที่ 10: ยานพาหนะและการเดินทาง (5 ข้อ)</option>
         </select>
       </div>
       <div class="flex items-center gap-2">
@@ -118,7 +122,7 @@
   <!-- ========================================================= -->
   <!-- VIEW 2: หน้าหลังบ้านสำหรับครู (?me=2)                      -->
   <!-- ========================================================= -->
-  <div id="adminView" class="hidden max-w-5xl mx-auto bg-white rounded-3xl shadow-lg border-4 border-slate-300 overflow-hidden">
+  <div id="adminView" class="hidden max-w-5xl mx-auto bg-white rounded-3xl shadow-lg border-4 border-slate-300 overflow-hidden relative z-10">
     <div class="bg-gradient-to-r from-slate-800 to-indigo-900 p-6 text-white flex flex-wrap items-center justify-between gap-4">
       <div>
         <span class="bg-indigo-500/40 text-indigo-100 text-xs font-bold px-3 py-1 rounded-full">Admin Dashboard (?me=2)</span>
@@ -137,11 +141,11 @@
         <p id="statTotal" class="text-3xl font-black text-indigo-600 mt-1">0</p>
       </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <p class="text-xs font-bold text-slate-500 uppercase">คะแนนเฉลี่ยรวม</p>
-        <p id="statAvg" class="text-3xl font-black text-emerald-600 mt-1">0.00 / 5</p>
+        <p class="text-xs font-bold text-slate-500 uppercase">คะแนนเฉลี่ย (เปอร์เซ็นต์)</p>
+        <p id="statAvg" class="text-3xl font-black text-emerald-600 mt-1">0%</p>
       </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <p class="text-xs font-bold text-slate-500 uppercase">ได้คะแนนเต็ม (5/5)</p>
+        <p class="text-xs font-bold text-slate-500 uppercase">ได้คะแนนเต็ม</p>
         <p id="statFull" class="text-3xl font-black text-amber-500 mt-1">0 คน</p>
       </div>
     </div>
@@ -185,7 +189,7 @@
 
   <script>
     // ==========================================
-    // 1. คลังข้อมูลแบบฝึกหัดครบ 10 บทเรียน
+    // 1. คลังข้อมูลแบบฝึกหัดครบ 10 บทเรียน (คณิตมีแค่บวก-ลบ บทละ 10 ข้อ)
     // ==========================================
     const WORKSHEETS = {
       animals: {
@@ -266,30 +270,40 @@
           { id: "5", leftIcon: "🧑‍🚒", leftText: "นักดับเพลิง", rightText: "Firefighter" },
         ],
       },
-      math_mul: {
-        title: "✖️ บทที่ 7: สูตรคูณแสนสนุก",
-        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์การคูณกับคำตอบที่ถูกต้อง",
+      math_add_sub_1: {
+        title: "➕➖ บทที่ 7: คณิตศาสตร์ บวก-ลบ ชุดที่ 1 (10 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์การบวก-ลบกับคำตอบที่ถูกต้อง",
         leftLang: "th-TH",
         rightLang: "th-TH",
         pairs: [
-          { id: "1", leftIcon: "🔢", leftText: "6 × 7", rightText: "42" },
-          { id: "2", leftIcon: "🔢", leftText: "8 × 4", rightText: "32" },
-          { id: "3", leftIcon: "🔢", leftText: "9 × 6", rightText: "54" },
-          { id: "4", leftIcon: "🔢", leftText: "7 × 8", rightText: "56" },
-          { id: "5", leftIcon: "🔢", leftText: "5 × 9", rightText: "45" },
+          { id: "1", leftIcon: "➕", leftText: "12 + 8", rightText: "20" },
+          { id: "2", leftIcon: "➖", leftText: "25 - 9", rightText: "16" },
+          { id: "3", leftIcon: "➕", leftText: "15 + 14", rightText: "29" },
+          { id: "4", leftIcon: "➖", leftText: "30 - 12", rightText: "18" },
+          { id: "5", leftIcon: "➕", leftText: "27 + 16", rightText: "43" },
+          { id: "6", leftIcon: "➖", leftText: "45 - 20", rightText: "25" },
+          { id: "7", leftIcon: "➕", leftText: "33 + 19", rightText: "52" },
+          { id: "8", leftIcon: "➖", leftText: "50 - 17", rightText: "33" },
+          { id: "9", leftIcon: "➕", leftText: "48 + 24", rightText: "72" },
+          { id: "10", leftIcon: "➖", leftText: "60 - 25", rightText: "35" },
         ],
       },
-      math_add: {
-        title: "➕ บทที่ 8: บวกลบเลขไว",
-        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับผลลัพธ์",
+      math_add_sub_2: {
+        title: "➕➖ บทที่ 8: คณิตศาสตร์ บวก-ลบ ชุดที่ 2 (10 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์การบวก-ลบกับผลลัพธ์ที่ถูกต้อง",
         leftLang: "th-TH",
         rightLang: "th-TH",
         pairs: [
           { id: "1", leftIcon: "🧮", leftText: "25 + 15", rightText: "40" },
           { id: "2", leftIcon: "🧮", leftText: "50 - 18", rightText: "32" },
-          { id: "3", leftIcon: "🧮", leftText: "19 + 21", rightText: "40 (หรือ 20+20)" },
+          { id: "3", leftIcon: "🧮", leftText: "38 + 23", rightText: "61" },
           { id: "4", leftIcon: "🧮", leftText: "100 - 35", rightText: "65" },
           { id: "5", leftIcon: "🧮", leftText: "48 + 27", rightText: "75" },
+          { id: "6", leftIcon: "🧮", leftText: "82 - 34", rightText: "48" },
+          { id: "7", leftIcon: "🧮", leftText: "56 + 28", rightText: "84" },
+          { id: "8", leftIcon: "🧮", leftText: "90 - 41", rightText: "49" },
+          { id: "9", leftIcon: "🧮", leftText: "64 + 19", rightText: "83" },
+          { id: "10", leftIcon: "🧮", leftText: "75 - 29", rightText: "46" },
         ],
       },
       thai_verbs: {
@@ -320,27 +334,120 @@
       },
     };
 
-    // คีย์สำหรับเก็บข้อมูลการเข้าทำใน localStorage
     const STORAGE_KEY = "worksheet_submissions_v1";
 
     // ==========================================
-    // 2. ฟังก์ชันเสียงอ่าน (Text-to-Speech)
+    // 2. ระบบพลุแตกเต็มหน้าจอ (แตกตามจำนวนข้อที่ถูก)
+    // ==========================================
+    function launchFireworks(burstCount) {
+      if (burstCount <= 0) return;
+
+      const canvas = document.getElementById("fireworksCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.classList.remove("hidden");
+
+      const resizeCanvas = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      };
+      resizeCanvas();
+
+      const particles = [];
+      const colors = ["#ff4d6d", "#ffb703", "#00f5d4", "#3a86ff", "#8338ec", "#ffbe0b", "#06d6a0"];
+      let burstsLaunched = 0;
+      let animationId = null;
+
+      function createBurst() {
+        const x = Math.random() * (canvas.width * 0.7) + canvas.width * 0.15;
+        const y = Math.random() * (canvas.height * 0.45) + canvas.height * 0.12;
+        const mainColor = colors[Math.floor(Math.random() * colors.length)];
+        const count = 48; // จำนวนสะเก็ดพลุต่อ 1 ลูก
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+          const speed = Math.random() * 6 + 2.5;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: Math.random() * 0.015 + 0.012,
+            color: i % 3 === 0 ? "#ffffff" : mainColor,
+            size: Math.random() * 3.5 + 2,
+          });
+        }
+      }
+
+      // ยิงพลุทีละลูกจนครบจำนวนข้อที่ตอบถูก (ห่างกันลูกละ 380ms)
+      const launchTimer = setInterval(() => {
+        createBurst();
+        burstsLaunched++;
+        if (burstsLaunched >= burstCount) {
+          clearInterval(launchTimer);
+        }
+      }, 380);
+
+      // ยิงลูกแรกทันที
+      createBurst();
+      burstsLaunched++;
+      if (burstCount <= 1) clearInterval(launchTimer);
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08; // แรงโน้มถ่วง
+          p.vx *= 0.98;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (burstsLaunched < burstCount || particles.length > 0) {
+          animationId = requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.classList.add("hidden");
+          cancelAnimationFrame(animationId);
+        }
+      }
+
+      animate();
+    }
+
+    // ==========================================
+    // 3. ฟังก์ชันเสียงอ่าน (Text-to-Speech)
     // ==========================================
     function speakText(text, lang = "th-TH") {
       if (!("speechSynthesis" in window)) {
         alert("เบราว์เซอร์นี้ไม่รองรับระบบอ่านออกเสียงครับ");
         return;
       }
-      window.speechSynthesis.cancel(); // หยุดเสียงเก่าก่อนอ่านใหม่
-      const cleanText = text.replace("×", "คูณ").replace("-", "ลบ").replace("+", "บวก");
+      window.speechSynthesis.cancel();
+      const cleanText = text.replace("×", "คูณ").replace("-", " ลบ ").replace("+", " บวก ");
       const utterance = new SpeechSynthesisUtterance(cleanText);
       utterance.lang = lang;
-      utterance.rate = 0.9; // ช้าลงนิดหน่อยให้เด็กฟังชัด
+      utterance.rate = 0.9;
       window.speechSynthesis.speak(utterance);
     }
 
     // ==========================================
-    // 3. ตรวจสอบโหมดจาก URL (?me=2 สำหรับหน้าหลังบ้าน)
+    // 4. ตรวจสอบโหมดจาก URL (?me=2 สำหรับหน้าหลังบ้าน)
     // ==========================================
     const urlParams = new URLSearchParams(window.location.search);
     const isAdminMode = urlParams.get("me") === "2";
@@ -359,7 +466,7 @@
     }
 
     // ==========================================
-    // 4. ระบบหน้าใบงานสำหรับนักเรียน
+    // 5. ระบบหน้าใบงานสำหรับนักเรียน
     // ==========================================
     function initStudentApp() {
       let currentTopic = "animals";
@@ -379,6 +486,7 @@
       const showAnswerBtn = document.getElementById("showAnswerBtn");
       const scoreBadge = document.getElementById("scoreBadge");
       const scoreText = document.getElementById("scoreText");
+      const fireworkCountText = document.getElementById("fireworkCountText");
 
       topicSelect.addEventListener("change", (e) => {
         currentTopic = e.target.value;
@@ -403,8 +511,12 @@
         isChecked = true;
         scoreBadge.classList.remove("hidden");
         scoreText.textContent = `${score} / ${total}`;
+        fireworkCountText.textContent = score > 0 ? `🎆 พลุฉลอง ${score} ลูก!` : "ลองใหม่อีกครั้งนะ";
         showAnswerBtn.classList.remove("hidden");
         renderAllLines();
+
+        // ยิงพลุแตกเต็มหน้าจอตามจำนวนข้อที่ทำถูก
+        launchFireworks(score);
 
         // บันทึกผลการเข้าทำลงหลังบ้าน (localStorage)
         saveSubmission({
@@ -445,7 +557,7 @@
           card.className = "relative flex items-center justify-between bg-orange-50 border-2 border-orange-200 rounded-2xl p-2.5 sm:p-4 shadow-xs hover:border-orange-400 transition";
           card.innerHTML = `
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-              <span class="text-2xl sm:text-4xl bg-white p-1.5 sm:p-2 rounded-xl shadow-2xs shrink-0">${item.leftIcon}</span>
+              <span class="text-2xl sm:text-3xl bg-white p-1.5 sm:p-2 rounded-xl shadow-2xs shrink-0">${item.leftIcon}</span>
               <div class="min-w-0">
                 <p class="font-bold text-slate-800 text-xs sm:text-base truncate">${item.leftText}</p>
                 <button type="button" data-speak="${item.leftText}" data-lang="${data.leftLang}"
@@ -482,7 +594,6 @@
           rightColumn.appendChild(card);
         });
 
-        // ผูก Event ปุ่มลำโพง
         document.querySelectorAll("[data-speak]").forEach((btn) => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -616,15 +727,14 @@
       initWorksheet(currentTopic);
     }
 
-    // บันทึกข้อมูลลง localStorage
     function saveSubmission(record) {
       const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      existing.unshift(record); // รายการล่าสุดอยู่ด้านบน
+      existing.unshift(record);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
     }
 
     // ==========================================
-    // 5. ระบบหลังบ้านสำหรับครู (?me=2)
+    // 6. ระบบหลังบ้านสำหรับครู (?me=2)
     // ==========================================
     function initAdminDashboard() {
       const filterSelect = document.getElementById("adminFilterSelect");
@@ -633,7 +743,6 @@
       const exportBtn = document.getElementById("exportCsvBtn");
       const clearBtn = document.getElementById("clearDataBtn");
 
-      // เติมตัวเลือกบทเรียนในตัวกรอง
       Object.keys(WORKSHEETS).forEach((key) => {
         const opt = document.createElement("option");
         opt.value = key;
@@ -646,29 +755,29 @@
         const filterKey = filterSelect.value;
         const filtered = filterKey === "all" ? allData : allData.filter((d) => d.topicKey === filterKey);
 
-        // อัปเดตสถิติ
         document.getElementById("statTotal").textContent = filtered.length;
         if (filtered.length > 0) {
-          const sum = filtered.reduce((acc, r) => acc + r.score, 0);
-          const avg = (sum / filtered.length).toFixed(2);
+          const avgPct = (
+            filtered.reduce((acc, r) => acc + (r.score / r.total) * 100, 0) / filtered.length
+          ).toFixed(1);
           const fullCount = filtered.filter((r) => r.score === r.total).length;
-          document.getElementById("statAvg").textContent = `${avg} / 5`;
+          document.getElementById("statAvg").textContent = `${avgPct}%`;
           document.getElementById("statFull").textContent = `${fullCount} คน`;
           emptyMsg.classList.add("hidden");
         } else {
-          document.getElementById("statAvg").textContent = "0.00 / 5";
+          document.getElementById("statAvg").textContent = "0%";
           document.getElementById("statFull").textContent = "0 คน";
           emptyMsg.classList.remove("hidden");
         }
 
-        // วาดตาราง
         tableBody.innerHTML = "";
         filtered.forEach((row, index) => {
           const tr = document.createElement("tr");
           tr.className = "hover:bg-slate-50";
-          const scoreBadgeColor = row.score === row.total
+          const pct = row.score / row.total;
+          const scoreBadgeColor = pct === 1
             ? "bg-emerald-100 text-emerald-700"
-            : row.score >= 3
+            : pct >= 0.6
               ? "bg-amber-100 text-amber-700"
               : "bg-rose-100 text-rose-700";
 
@@ -688,7 +797,6 @@
 
       filterSelect.addEventListener("change", renderTable);
 
-      // ส่งออกไฟล์ CSV (รองรับภาษาไทยใน Excel ด้วย UTF-8 BOM)
       exportBtn.addEventListener("click", () => {
         const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
         if (data.length === 0) return alert("ยังไม่มีข้อมูลให้ส่งออกครับ");
@@ -705,7 +813,6 @@
         link.click();
       });
 
-      // ล้างข้อมูลทั้งหมด
       clearBtn.addEventListener("click", () => {
         if (confirm("ต้องการล้างข้อมูลการเข้าทำทั้งหมดใช่หรือไม่? (ไม่สามารถกู้คืนได้)")) {
           localStorage.removeItem(STORAGE_KEY);
