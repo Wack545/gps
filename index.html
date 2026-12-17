@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ใบงานออนไลน์: โยงเส้นจับคู่ 10 บทเรียน (คณิตบวก-ลบ + พลุฉลองคะแนน)</title>
+  <title>ใบงานออนไลน์: โยงเส้นจับคู่ (เพิ่มคณิตบวก-ลบไม่เกิน 30 อีก 10 ชุด)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .no-select {
@@ -26,7 +26,7 @@
 </head>
 <body class="bg-amber-50 min-h-screen text-slate-800 font-sans py-6 px-3 no-select">
 
-  <!-- Canvas สำหรับพลุแตกเต็มหน้าจอ (อยู่บนสุดแต่ทะลุการคลิก) -->
+  <!-- Canvas สำหรับพลุแตกเต็มหน้าจอ -->
   <canvas id="fireworksCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
 
   <!-- ========================================================= -->
@@ -38,7 +38,7 @@
     <div class="bg-gradient-to-r from-amber-400 to-orange-400 p-6 text-white">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span class="bg-white/25 text-white text-xs font-bold px-3 py-1 rounded-full">สื่อการสอน Interactive Worksheet (10 บทเรียน)</span>
+          <span class="bg-white/25 text-white text-xs font-bold px-3 py-1 rounded-full">สื่อการสอน Interactive Worksheet (20 ชุด)</span>
           <h1 id="worksheetTitle" class="text-2xl sm:text-3xl font-extrabold mt-2 drop-shadow-xs">
             ✏️ บทที่ 1: คำศัพท์สัตว์น่ารัก
           </h1>
@@ -49,7 +49,7 @@
         <!-- ป้ายคะแนน -->
         <div id="scoreBadge" class="hidden bg-white text-orange-600 px-5 py-3 rounded-2xl shadow-md text-center">
           <p class="text-xs font-bold uppercase">คะแนนที่ได้</p>
-          <p id="scoreText" class="text-3xl font-black">0 / 5</p>
+          <p id="scoreText" class="text-3xl font-black">0 / 6</p>
           <p id="fireworkCountText" class="text-[11px] font-bold text-emerald-600 mt-0.5"></p>
         </div>
       </div>
@@ -62,7 +62,7 @@
         </div>
         <div class="flex items-center gap-2">
           <span class="font-bold text-orange-600 shrink-0">ชั้น:</span>
-          <input id="studentClass" type="text" placeholder="เช่น ป.3/1" class="w-full border-b border-dashed border-slate-400 focus:outline-none focus:border-orange-500 bg-transparent px-1" />
+          <input id="studentClass" type="text" placeholder="เช่น ป.1/1" class="w-full border-b border-dashed border-slate-400 focus:outline-none focus:border-orange-500 bg-transparent px-1" />
         </div>
         <div class="flex items-center gap-2">
           <span class="font-bold text-orange-600 shrink-0">เลขที่:</span>
@@ -71,21 +71,35 @@
       </div>
     </div>
 
-    <!-- แถบเลือกชุดใบงาน 10 บท -->
+    <!-- แถบเลือกชุดใบงาน 20 บท -->
     <div class="bg-amber-100/70 px-6 py-3 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-sm">
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-bold text-amber-900">เลือกบทเรียน:</span>
         <select id="topicSelect" class="bg-white border border-amber-300 rounded-xl px-3 py-1.5 font-medium text-slate-700 focus:outline-none max-w-full">
-          <option value="animals">บทที่ 1: คำศัพท์สัตว์น่ารัก (5 ข้อ)</option>
-          <option value="fruits">บทที่ 2: ผลไม้และประโยชน์ (5 ข้อ)</option>
-          <option value="provinces">บทที่ 3: สถานที่สำคัญกับจังหวัด (5 ข้อ)</option>
-          <option value="colors">บทที่ 4: คำศัพท์สีสัน (5 ข้อ)</option>
-          <option value="body">บทที่ 5: อวัยวะในร่างกาย (5 ข้อ)</option>
-          <option value="jobs">บทที่ 6: อาชีพในฝัน (5 ข้อ)</option>
-          <option value="math_add_sub_1">บทที่ 7: คณิตศาสตร์ บวก-ลบ ชุดที่ 1 (10 ข้อ)</option>
-          <option value="math_add_sub_2">บทที่ 8: คณิตศาสตร์ บวก-ลบ ชุดที่ 2 (10 ข้อ)</option>
-          <option value="thai_verbs">บทที่ 9: คำราชาศัพท์น่ารู้ (5 ข้อ)</option>
-          <option value="vehicles">บทที่ 10: ยานพาหนะและการเดินทาง (5 ข้อ)</option>
+          <optgroup label="📚 บทเรียนทั่วไป (บทที่ 1–10)">
+            <option value="animals">บทที่ 1: คำศัพท์สัตว์น่ารัก (5 ข้อ)</option>
+            <option value="fruits">บทที่ 2: ผลไม้และประโยชน์ (5 ข้อ)</option>
+            <option value="provinces">บทที่ 3: สถานที่สำคัญกับจังหวัด (5 ข้อ)</option>
+            <option value="colors">บทที่ 4: คำศัพท์สีสัน (5 ข้อ)</option>
+            <option value="body">บทที่ 5: อวัยวะในร่างกาย (5 ข้อ)</option>
+            <option value="jobs">บทที่ 6: อาชีพในฝัน (5 ข้อ)</option>
+            <option value="math_add_sub_1">บทที่ 7: คณิตศาสตร์ บวก-ลบ ชุดที่ 1 (10 ข้อ)</option>
+            <option value="math_add_sub_2">บทที่ 8: คณิตศาสตร์ บวก-ลบ ชุดที่ 2 (10 ข้อ)</option>
+            <option value="thai_verbs">บทที่ 9: คำราชาศัพท์น่ารู้ (5 ข้อ)</option>
+            <option value="vehicles">บทที่ 10: ยานพาหนะและการเดินทาง (5 ข้อ)</option>
+          </optgroup>
+          <optgroup label="🧮 คณิต บวก-ลบ ไม่เกิน 30 (เพิ่มใหม่ 10 ชุด ชุดละ 6 ข้อ)">
+            <option value="math30_1">คณิตไม่เกิน 30 — ชุดที่ 1 (6 ข้อ)</option>
+            <option value="math30_2">คณิตไม่เกิน 30 — ชุดที่ 2 (6 ข้อ)</option>
+            <option value="math30_3">คณิตไม่เกิน 30 — ชุดที่ 3 (6 ข้อ)</option>
+            <option value="math30_4">คณิตไม่เกิน 30 — ชุดที่ 4 (6 ข้อ)</option>
+            <option value="math30_5">คณิตไม่เกิน 30 — ชุดที่ 5 (6 ข้อ)</option>
+            <option value="math30_6">คณิตไม่เกิน 30 — ชุดที่ 6 (6 ข้อ)</option>
+            <option value="math30_7">คณิตไม่เกิน 30 — ชุดที่ 7 (6 ข้อ)</option>
+            <option value="math30_8">คณิตไม่เกิน 30 — ชุดที่ 8 (6 ข้อ)</option>
+            <option value="math30_9">คณิตไม่เกิน 30 — ชุดที่ 9 (6 ข้อ)</option>
+            <option value="math30_10">คณิตไม่เกิน 30 — ชุดที่ 10 (6 ข้อ)</option>
+          </optgroup>
         </select>
       </div>
       <div class="flex items-center gap-2">
@@ -189,7 +203,7 @@
 
   <script>
     // ==========================================
-    // 1. คลังข้อมูลแบบฝึกหัดครบ 10 บทเรียน (คณิตมีแค่บวก-ลบ บทละ 10 ข้อ)
+    // 1. คลังข้อมูลแบบฝึกหัด (10 บทเดิม + 10 ชุดคณิตบวก-ลบไม่เกิน 30 ชุดละ 6 ข้อ)
     // ==========================================
     const WORKSHEETS = {
       animals: {
@@ -332,6 +346,151 @@
           { id: "5", leftIcon: "🚲", leftText: "จักรยาน", rightText: "Bicycle" },
         ],
       },
+
+      // ==========================================================
+      // ชุดโจทย์คณิตศาสตร์ บวก-ลบ (เลขหลักหน่วย & หลักสิบ ไม่เกิน 30)
+      // เพิ่มใหม่ 10 ชุด ชุดละ 6 ข้อ (คำตอบไม่ซ้ำกันในแต่ละชุด)
+      // ==========================================================
+      math30_1: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 1 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➕", leftText: "4 + 5", rightText: "9" },
+          { id: "2", leftIcon: "➖", leftText: "10 - 3", rightText: "7" },
+          { id: "3", leftIcon: "➕", leftText: "11 + 4", rightText: "15" },
+          { id: "4", leftIcon: "➖", leftText: "18 - 6", rightText: "12" },
+          { id: "5", leftIcon: "➕", leftText: "13 + 7", rightText: "20" },
+          { id: "6", leftIcon: "➖", leftText: "29 - 5", rightText: "24" },
+        ],
+      },
+      math30_2: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 2 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➕", leftText: "6 + 2", rightText: "8" },
+          { id: "2", leftIcon: "➖", leftText: "14 - 8", rightText: "6" },
+          { id: "3", leftIcon: "➕", leftText: "10 + 9", rightText: "19" },
+          { id: "4", leftIcon: "➖", leftText: "21 - 7", rightText: "14" },
+          { id: "5", leftIcon: "➕", leftText: "16 + 7", rightText: "23" },
+          { id: "6", leftIcon: "➖", leftText: "30 - 4", rightText: "26" },
+        ],
+      },
+      math30_3: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 3 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➕", leftText: "3 + 2", rightText: "5" },
+          { id: "2", leftIcon: "➖", leftText: "15 - 4", rightText: "11" },
+          { id: "3", leftIcon: "➕", leftText: "8 + 8", rightText: "16" },
+          { id: "4", leftIcon: "➖", leftText: "25 - 6", rightText: "19" },
+          { id: "5", leftIcon: "➕", leftText: "14 + 8", rightText: "22" },
+          { id: "6", leftIcon: "➖", leftText: "30 - 2", rightText: "28" },
+        ],
+      },
+      math30_4: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 4 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➖", leftText: "9 - 5", rightText: "4" },
+          { id: "2", leftIcon: "➕", leftText: "7 + 3", rightText: "10" },
+          { id: "3", leftIcon: "➖", leftText: "20 - 7", rightText: "13" },
+          { id: "4", leftIcon: "➕", leftText: "12 + 5", rightText: "17" },
+          { id: "5", leftIcon: "➖", leftText: "28 - 7", rightText: "21" },
+          { id: "6", leftIcon: "➕", leftText: "18 + 9", rightText: "27" },
+        ],
+      },
+      math30_5: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 5 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➖", leftText: "8 - 2", rightText: "6" },
+          { id: "2", leftIcon: "➕", leftText: "5 + 7", rightText: "12" },
+          { id: "3", leftIcon: "➖", leftText: "22 - 4", rightText: "18" },
+          { id: "4", leftIcon: "➕", leftText: "15 + 6", rightText: "21" },
+          { id: "5", leftIcon: "➖", leftText: "29 - 4", rightText: "25" },
+          { id: "6", leftIcon: "➕", leftText: "21 + 8", rightText: "29" },
+        ],
+      },
+      math30_6: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 6 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➕", leftText: "2 + 5", rightText: "7" },
+          { id: "2", leftIcon: "➖", leftText: "16 - 5", rightText: "11" },
+          { id: "3", leftIcon: "➕", leftText: "9 + 6", rightText: "15" },
+          { id: "4", leftIcon: "➖", leftText: "24 - 6", rightText: "18" },
+          { id: "5", leftIcon: "➕", leftText: "19 + 5", rightText: "24" },
+          { id: "6", leftIcon: "➖", leftText: "30 - 3", rightText: "27" },
+        ],
+      },
+      math30_7: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 7 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➖", leftText: "7 - 4", rightText: "3" },
+          { id: "2", leftIcon: "➕", leftText: "4 + 4", rightText: "8" },
+          { id: "3", leftIcon: "➖", leftText: "19 - 5", rightText: "14" },
+          { id: "4", leftIcon: "➕", leftText: "11 + 8", rightText: "19" },
+          { id: "5", leftIcon: "➖", leftText: "27 - 4", rightText: "23" },
+          { id: "6", leftIcon: "➕", leftText: "17 + 9", rightText: "26" },
+        ],
+      },
+      math30_8: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 8 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➕", leftText: "1 + 4", rightText: "5" },
+          { id: "2", leftIcon: "➖", leftText: "13 - 4", rightText: "9" },
+          { id: "3", leftIcon: "➕", leftText: "7 + 6", rightText: "13" },
+          { id: "4", leftIcon: "➖", leftText: "22 - 5", rightText: "17" },
+          { id: "5", leftIcon: "➕", leftText: "12 + 8", rightText: "20" },
+          { id: "6", leftIcon: "➖", leftText: "28 - 3", rightText: "25" },
+        ],
+      },
+      math30_9: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 9 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➖", leftText: "9 - 3", rightText: "6" },
+          { id: "2", leftIcon: "➕", leftText: "5 + 5", rightText: "10" },
+          { id: "3", leftIcon: "➖", leftText: "21 - 6", rightText: "15" },
+          { id: "4", leftIcon: "➕", leftText: "14 + 7", rightText: "21" },
+          { id: "5", leftIcon: "➖", leftText: "29 - 5", rightText: "24" },
+          { id: "6", leftIcon: "➕", leftText: "22 + 8", rightText: "30" },
+        ],
+      },
+      math30_10: {
+        title: "🧮 คณิตบวก-ลบไม่เกิน 30 — ชุดที่ 10 (6 ข้อ)",
+        instruction: "กดปุ่ม 🔊 เพื่อฟังโจทย์ แล้วลากเส้นจับคู่โจทย์กับคำตอบที่ถูกต้อง",
+        leftLang: "th-TH",
+        rightLang: "th-TH",
+        pairs: [
+          { id: "1", leftIcon: "➕", leftText: "6 + 3", rightText: "9" },
+          { id: "2", leftIcon: "➖", leftText: "17 - 5", rightText: "12" },
+          { id: "3", leftIcon: "➕", leftText: "10 + 6", rightText: "16" },
+          { id: "4", leftIcon: "➖", leftText: "26 - 7", rightText: "19" },
+          { id: "5", leftIcon: "➕", leftText: "15 + 7", rightText: "22" },
+          { id: "6", leftIcon: "➖", leftText: "30 - 1", rightText: "29" },
+        ],
+      },
     };
 
     const STORAGE_KEY = "worksheet_submissions_v1";
@@ -361,7 +520,7 @@
         const x = Math.random() * (canvas.width * 0.7) + canvas.width * 0.15;
         const y = Math.random() * (canvas.height * 0.45) + canvas.height * 0.12;
         const mainColor = colors[Math.floor(Math.random() * colors.length)];
-        const count = 48; // จำนวนสะเก็ดพลุต่อ 1 ลูก
+        const count = 48;
 
         for (let i = 0; i < count; i++) {
           const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
@@ -379,7 +538,6 @@
         }
       }
 
-      // ยิงพลุทีละลูกจนครบจำนวนข้อที่ตอบถูก (ห่างกันลูกละ 380ms)
       const launchTimer = setInterval(() => {
         createBurst();
         burstsLaunched++;
@@ -388,7 +546,6 @@
         }
       }, 380);
 
-      // ยิงลูกแรกทันที
       createBurst();
       burstsLaunched++;
       if (burstCount <= 1) clearInterval(launchTimer);
@@ -400,7 +557,7 @@
           const p = particles[i];
           p.x += p.vx;
           p.y += p.vy;
-          p.vy += 0.08; // แรงโน้มถ่วง
+          p.vy += 0.08;
           p.vx *= 0.98;
           p.alpha -= p.decay;
 
@@ -469,7 +626,7 @@
     // 5. ระบบหน้าใบงานสำหรับนักเรียน
     // ==========================================
     function initStudentApp() {
-      let currentTopic = "animals";
+      let currentTopic = "math30_1"; // เริ่มต้นที่ชุดคณิตไม่เกิน 30 ชุดที่ 1 (ปรับเป็น "animals" ได้หากต้องการ)
       let connections = [];
       let isDrawing = false;
       let activeLeftId = null;
@@ -487,6 +644,8 @@
       const scoreBadge = document.getElementById("scoreBadge");
       const scoreText = document.getElementById("scoreText");
       const fireworkCountText = document.getElementById("fireworkCountText");
+
+      topicSelect.value = currentTopic;
 
       topicSelect.addEventListener("change", (e) => {
         currentTopic = e.target.value;
@@ -515,10 +674,8 @@
         showAnswerBtn.classList.remove("hidden");
         renderAllLines();
 
-        // ยิงพลุแตกเต็มหน้าจอตามจำนวนข้อที่ทำถูก
         launchFireworks(score);
 
-        // บันทึกผลการเข้าทำลงหลังบ้าน (localStorage)
         saveSubmission({
           timestamp: new Date().toLocaleString("th-TH"),
           name: document.getElementById("studentName").value.trim() || "ไม่ระบุชื่อ",
@@ -550,7 +707,6 @@
         scoreBadge.classList.add("hidden");
         showAnswerBtn.classList.add("hidden");
 
-        // ฝั่งซ้าย (พร้อมปุ่มลำโพง)
         leftColumn.innerHTML = "";
         data.pairs.forEach((item) => {
           const card = document.createElement("div");
@@ -573,7 +729,6 @@
           leftColumn.appendChild(card);
         });
 
-        // ฝั่งขวา (สุ่มสลับ + ปุ่มลำโพง)
         const shuffledRight = [...data.pairs].sort(() => Math.random() - 0.5);
         rightColumn.innerHTML = "";
         shuffledRight.forEach((item) => {
